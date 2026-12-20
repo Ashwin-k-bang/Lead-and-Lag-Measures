@@ -2,6 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SSC CGL Tracker</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F27291">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SSC Tracker">
 <meta name="claude:search" content="A study tracker for SSC CGL preparation. Log daily hours by subject, questions solved, Anki and error-log checks, then see a weekly green, yellow or red review and mock test scores against the 350 of 390 Mains and 170 of 200 Tier 1 targets. Works like a habit tracker with a mock score chart.">
 <style>
 :root{--bg:#F27291;--card:#F8A5B9;--ink:#2A1A20;--mute:#5A2F3C;--line:#D95C7C;--acc:#FBE6A0;--g:#2A1A20;--y:#FBE6A0;--r:#7A0F2B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -30,7 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;b
 .sc{overflow-x:auto}textarea{width:100%;min-height:90px;font:12px monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
 .tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
 </style></head><body>
-<header><h1>SSC CGL Tracker</h1><button id="th" aria-label="Switch theme">Theme</button></header>
+<header><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.svg" width="34" height="34" alt="">SSC CGL Tracker</h1><button id="th" aria-label="Switch theme">Theme</button></header>
 <nav><button data-tab="today">Today</button><button data-tab="week">Week</button><button data-tab="mocks">Mocks</button><button data-tab="data">Data</button></nav>
 <main id="view"></main>
 <script>
@@ -139,4 +145,5 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.id==='mt'){$('#mx').value={tier1:200,mains:390,sect:''}[t.value]}});
 setInterval(()=>{if(D.timer&&$('#tm'))$('#tm').textContent=fmt(Date.now()-D.timer.t)},1000);
 render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
