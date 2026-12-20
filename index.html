@@ -35,19 +35,21 @@ button.on,button.pri{background:var(--acc);border-color:var(--acc);color:#2A1A20
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
 .sc{overflow-x:auto}textarea{width:100%;min-height:90px;font:12px monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
 .tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
+#syncb[data-s=err]{color:var(--r)}#sdlg{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(92vw,420px)}#sdlg::backdrop{background:rgba(0,0,0,.45)}#sdlg label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}#sdlg input{width:100%}#sMsg{font-size:13px;min-height:18px;margin:8px 0}
 </style></head><body>
-<header><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.svg" width="34" height="34" alt="">SSC CGL Tracker</h1><button id="th" aria-label="Switch theme">Theme</button></header>
+<header><h1 style="display:flex;align-items:center;gap:8px"><img src="logo.svg" width="34" height="34" alt="">SSC CGL Tracker</h1><span style="display:flex;gap:6px"><button id="syncb" aria-label="Sync settings">Set up sync</button><button id="th" aria-label="Switch theme">Theme</button></span></header>
 <nav><button data-tab="today">Today</button><button data-tab="week">Week</button><button data-tab="mocks">Mocks</button><button data-tab="data">Data</button></nav>
 <main id="view"></main>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],KEY='ssc-tracker-v1';
-let D={days:{},mocks:[],timer:null};
+let D={days:{},mocks:[],timer:null,del:{}};
 try{const s=localStorage.getItem(KEY);if(s)D=Object.assign(D,JSON.parse(s))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+D.del=D.del||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}try{SY.kick()}catch(e){}};
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const today=()=>iso(new Date());
 const Z={m:0,r:0,e:0,g:0,q:0,eng:0,ca:0,anki:0,elog:0,cl:0,ex:0};
-const gd=k=>D.days[k]||Z,wd=k=>D.days[k]||(D.days[k]={...Z});
+const gd=k=>D.days[k]||Z,wd=k=>{const d=D.days[k]||(D.days[k]={...Z});d.u=Date.now();return d};
 const mins=d=>d.m+d.r+d.e+d.g,fl=d=>d.ex?120:240,hOK=d=>mins(d)>=fl(d);
 const SUB=[['m','Maths'],['r','Reasoning'],['e','English'],['g','GA']];
 const hm=m=>Math.floor(m/60)+'h '+String(Math.round(m%60)).padStart(2,'0')+'m';
@@ -130,20 +132,70 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ts]
  else if(q('wo')){wo=Math.min(0,wo+ +q('wo'));render()}
  else if(q('ts')){tsel=q('ts');render()}
  else if(q('timer')!==undefined){if(D.timer){const m=Math.round((Date.now()-D.timer.t)/6e4);wd(today())[D.timer.s]+=m;D.timer=null}else D.timer={s:tsel,t:Date.now()};save();render()}
- else if(q('del')){D.mocks=D.mocks.filter(m=>m.id!==+q('del'));save();render()}
+ else if(q('del')){D.mocks=D.mocks.filter(m=>m.id!==+q('del'));D.del['m:'+q('del')]=Date.now();save();render()}
  else if(t.id==='addMock'){const v=i=>$('#'+i).value,score=parseFloat(v('ms')),max=parseFloat(v('mx'));
   if(!(score>=0)||!(max>0)){$('#merr').textContent='Enter the score and the maximum marks.';return}
   const mk={};SUB.forEach(([k])=>{const n=parseFloat(v('s'+k));if(!isNaN(n))mk[k]=n});const shv=parseFloat(v('msh'));
-  D.mocks.push({id:Date.now(),d:v('md'),type:v('mt'),score,max,acc:parseFloat(v('ma'))||null,mk,sh:isNaN(shv)?null:shv,an:$('#man').checked?1:0});save();render()}
- else if(t.id==='imp'){try{const o=JSON.parse($('#rs').value);if(!o||typeof o.days!=='object'||!Array.isArray(o.mocks))throw 0;D.days=o.days;D.mocks=o.mocks;save();tab='today';render()}catch(x){$('#rerr').textContent='That text is not a valid backup.'}}
- else if(t.id==='rst'){if(t.dataset.sure){D={days:{},mocks:[],timer:null};save();render()}else{t.dataset.sure=1;t.textContent='Tap again to erase everything'}}
+  D.mocks.push({u:Date.now(),id:Date.now(),d:v('md'),type:v('mt'),score,max,acc:parseFloat(v('ma'))||null,mk,sh:isNaN(shv)?null:shv,an:$('#man').checked?1:0});save();render()}
+ else if(t.id==='imp'){try{const o=JSON.parse($('#rs').value);if(!o||typeof o.days!=='object'||!Array.isArray(o.mocks))throw 0;D.days=o.days;D.mocks=o.mocks;const n=Date.now();Object.values(D.days).forEach(x=>x.u=n);D.mocks.forEach(x=>x.u=n);save();tab='today';render()}catch(x){$('#rerr').textContent='That text is not a valid backup.'}}
+ else if(t.id==='rst'){if(t.dataset.sure){const n=Date.now(),dl={};Object.keys(D.days).forEach(k=>dl['d:'+k]=n);D.mocks.forEach(m=>dl['m:'+m.id]=n);D={days:{},mocks:[],timer:null,del:{...D.del,...dl}};save();render()}else{t.dataset.sure=1;t.textContent='Tap again to erase everything'}}
  else if(t.id==='th'){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='dt'){if(t.value){cur=t.value;render()}}
  else if(t.dataset.f){wd(cur)[t.dataset.f]=t.type==='checkbox'?(t.checked?1:0):Math.max(0,+t.value||0);save();render()}
- else if(t.dataset.an){const m=D.mocks.find(x=>x.id===+t.dataset.an);if(m){m.an=t.checked?1:0;save()}}
+ else if(t.dataset.an){const m=D.mocks.find(x=>x.id===+t.dataset.an);if(m){m.an=t.checked?1:0;m.u=Date.now();save()}}
  else if(t.id==='mt'){$('#mx').value={tier1:200,mains:390,sect:''}[t.value]}});
 setInterval(()=>{if(D.timer&&$('#tm'))$('#tm').textContent=fmt(Date.now()-D.timer.t)},1000);
+/* ===== GitHub sync: data/ssc-tracker.json in your repo, merged record by record (newest edit wins) ===== */
+const SY=(()=>{
+let etag=null,sha=null,rc='',busy=0,pend=1,kt=0,pause=0;
+const L=()=>{let s={};try{s=JSON.parse(localStorage.getItem('ssc-sync')||'{}')}catch(e){}const m=location.hostname.match(/^([^.]+)\.github\.io$/);return{owner:s.owner||(m?m[1]:''),repo:s.repo||(m?location.pathname.split('/')[1]||'':''),branch:s.branch||'',token:(s.token||'').trim()}};
+const T=location.hash.match(/^#token=([^&]+)/);if(T){const o=L();o.token=decodeURIComponent(T[1]);localStorage.setItem('ssc-sync',JSON.stringify(o));history.replaceState(null,'',location.pathname+location.search)}
+const stat=(s,m)=>{const b=$('#syncb');b.dataset.s=s;b.textContent={ok:'\u25cf Synced',busy:'\u25cf Syncing...',err:'\u26a0 Sync issue'}[s]||'Set up sync';b.title=m||'';const x=$('#sMsg');if(x)x.textContent=s==='ok'?'Connected. Your data is saved to GitHub.':(m||'')};
+const base=c=>`https://api.github.com/repos/${c.owner}/${c.repo}/contents/data/ssc-tracker.json`,url=c=>base(c)+(c.branch?'?ref='+encodeURIComponent(c.branch):'');
+const H=(c,x)=>({Accept:'application/vnd.github+json',...(c.token?{Authorization:'Bearer '+c.token}:{}),...x});
+const F=r=>new Error(r.status===401?'GitHub rejected the token. Make a new one.':r.status===403?'Token lacks permission (needs Contents: Read and write) or the rate limit was reached.':r.status===404?'Repo not found. Check the username, repo name and token access.':'GitHub error '+r.status);
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const b64e=s=>{let o='';new TextEncoder().encode(s).forEach(c=>o+=String.fromCharCode(c));return btoa(o)};
+const sortK=(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(n=>[n,v[n]])):v;
+const canon=o=>JSON.stringify({v:1,days:o.days||{},mocks:(o.mocks||[]).slice().sort((a,b)=>a.id-b.id),del:o.del||{}},sortK);
+function merge(R){let ch=false;const rd=R.days||{},rx=R.del||{};
+ for(const[id,u]of Object.entries(rx))if((D.del[id]||0)<u){D.del[id]=u;ch=true}
+ for(const k in rd){const r=rd[k],l=D.days[k];if((D.del['d:'+k]||0)>=(r.u||0))continue;if(!l||(r.u||0)>(l.u||0)){D.days[k]=r;ch=true}}
+ for(const r of R.mocks||[]){if((D.del['m:'+r.id]||0)>=(r.u||0))continue;const i=D.mocks.findIndex(m=>m.id===r.id);if(i<0){D.mocks.push(r);ch=true}else if((r.u||0)>(D.mocks[i].u||0)){D.mocks[i]=r;ch=true}}
+ for(const[id,u]of Object.entries(D.del)){if(id[0]==='d'){const k=id.slice(2);if(D.days[k]&&(D.days[k].u||0)<=u){delete D.days[k];ch=true}}else{const i=D.mocks.findIndex(m=>'m:'+m.id===id&&(m.u||0)<=u);if(i>=0){D.mocks.splice(i,1);ch=true}}}
+ return ch}
+async function run(f){const c=L();if(!c.owner||!c.repo){stat('off');return}
+ if(!navigator.onLine){stat('err','Offline. Changes are kept on this device and sync later.');return}
+ if(!f&&Date.now()<pause)return;if(busy){busy=2;return}busy=1;if(pend)stat('busy');
+ try{for(let i=0;i<3;i++){
+  const r=await fetch(url(c),{headers:H(c,etag?{'If-None-Match':etag}:{}),cache:'no-store'});let ch=false;
+  if(r.status!==304){
+   if(r.status===404){sha=null;etag=null;rc=canon({})}
+   else{if(!r.ok)throw F(r);const j=await r.json();sha=j.sha;etag=r.headers.get('ETag');let t=j.content?b64d(j.content):'';
+    if(!t&&j.size){t=await(await fetch(url(c),{headers:H(c,{Accept:'application/vnd.github.raw+json'}),cache:'no-store'})).text()}
+    const R=t.trim()?JSON.parse(t):{};rc=canon(R);ch=merge(R)}}
+  if(ch){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}if(!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))render()}
+  const mine=canon(D);
+  if(c.token&&mine!==rc){const body={message:'Tracker sync '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64e(JSON.stringify(JSON.parse(mine),null,1))};if(sha)body.sha=sha;if(c.branch)body.branch=c.branch;
+   const p=await fetch(base(c),{method:'PUT',headers:H(c,{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+   if(p.status===409||p.status===422){etag=null;continue}if(!p.ok)throw F(p);sha=(await p.json()).content.sha;etag=null;rc=mine}
+  pend=0;stat(c.token?'ok':'ro',c.token?'':'Read-only. Add a GitHub token to save from this device.');break}}
+ catch(e){stat('err',e.message||String(e));pause=Date.now()+8000}
+ finally{const a=busy===2;busy=0;if(a)run()}}
+const kick=()=>{pend=1;clearTimeout(kt);kt=setTimeout(()=>run(1),600)};
+const d=document.createElement('dialog');d.id='sdlg';
+d.innerHTML='<h3>Sync across devices</h3><p class="mute">Your data is saved in your GitHub repo (data/ssc-tracker.json), so every device shows the same data. Each device needs the token once.</p><label>GitHub username<input id="sO" autocapitalize="off" autocomplete="off"></label><label>Repository name<input id="sR" autocapitalize="off" autocomplete="off"></label><label>Branch (empty = default)<input id="sB" autocapitalize="off" autocomplete="off"></label><label>Access token<input id="sT" type="password" autocomplete="off" placeholder="github_pat_..."></label><p class="mute">Make a token at github.com/settings/personal-access-tokens/new: only this repo, Contents: Read and write.</p><div id="sMsg" role="status"></div><div class="row"><button id="sOff">Remove token</button><span class="sp"></span><button id="sX">Close</button><button class="pri" id="sGo">Save and sync</button></div>';
+document.body.appendChild(d);
+const save=o=>{localStorage.setItem('ssc-sync',JSON.stringify(o));etag=null;sha=null;rc='';pend=1;pause=0};
+$('#syncb').onclick=()=>{const c=L();$('#sO').value=c.owner;$('#sR').value=c.repo;$('#sB').value=c.branch;$('#sT').value=c.token;$('#sMsg').textContent='';d.showModal()};
+$('#sX').onclick=()=>d.close();
+$('#sGo').onclick=()=>{if(!$('#sT').value.trim()){$('#sMsg').textContent='Paste your github_pat_... token first.';return}save({owner:$('#sO').value.trim(),repo:$('#sR').value.trim(),branch:$('#sB').value.trim(),token:$('#sT').value.trim()});$('#sMsg').textContent='Connecting...';run(1)};
+$('#sOff').onclick=()=>{save({...L(),token:''});$('#sT').value='';$('#sMsg').textContent='Token removed from this device.';run(1)};
+setInterval(()=>{if(document.visibilityState==='visible')run()},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')run(1)});addEventListener('online',()=>run(1));
+run(1);
+return{kick,run}})();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
